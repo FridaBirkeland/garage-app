@@ -1,0 +1,101 @@
+<style>
+  body {
+    background: #111;
+    color: white;
+    font-family: sans-serif;
+    padding: 24px;
+  }
+
+  #list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: #222;
+    padding: 16px;
+    border-radius: 10px;
+  }
+
+  button {
+    background: #45a85a;
+    color: black;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-right: 12px;
+  }
+
+  button:hover {
+    background: #2f7d43;
+  }
+</style>
+
+<h2>My garage</h2>
+<div id="list"></div>
+
+<script>
+  const list = document.getElementById("list");
+
+  const cars = [
+    { name: "Sultan", fuel: 100, plate: "OSL 123" },
+    { name: "Buffalo", fuel: 60, plate: "POG 420" },
+    { name: "Elegy", fuel: 20, plate: "UWU 690" },
+    { name: "Zentorno", fuel: 0, plate: "SWG 111" },
+  ];
+
+  for (const car of cars) {
+    // The box for this car
+    const card = document.createElement("div");
+    card.className = "card";
+    list.appendChild(card);
+
+    // The name and plate, written once and reused below
+    const title = "My " + car.name + " (" + car.plate + ")";
+
+    // The text
+    const p = document.createElement("p");
+    p.textContent = title + " is ready - Fuel: " + car.fuel;
+    card.appendChild(p);
+
+    // The take out / return button
+    const button = document.createElement("button");
+    button.textContent = "Take out";
+    card.appendChild(button);
+
+    // The refuel button
+    const refuelButton = document.createElement("button");
+    refuelButton.textContent = "Refuel";
+    card.appendChild(refuelButton);
+
+    // Remember where this car is
+    let isOut = false;
+
+    // Clicking take out / return
+    button.addEventListener("click", function () {
+      if (isOut === false && car.fuel <= 0) {
+        // No fuel, so the car stays
+        p.textContent = title + " has no fuel!";
+      } else if (isOut === false) {
+        // Taking the car out
+        car.fuel = car.fuel - 20;
+        p.textContent = title + " is out on the road - Fuel: " + car.fuel;
+        button.textContent = "Return";
+        isOut = true;
+      } else {
+        // Bringing the car back
+        p.textContent = title + " is ready - Fuel: " + car.fuel;
+        button.textContent = "Take out";
+        isOut = false;
+      }
+    });
+
+    // Clicking refuel
+    refuelButton.addEventListener("click", function () {
+      car.fuel = 100;
+      p.textContent = title + " is refuelled - Fuel: " + car.fuel;
+    });
+  }
+</script>
