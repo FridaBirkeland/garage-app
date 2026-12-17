@@ -1,101 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My garage</title>
 <style>
+  * { box-sizing: border-box; }
+
   body {
     background: #111;
     color: white;
     font-family: sans-serif;
     padding: 24px;
+    margin: 0 auto;
+    max-width: 1200px;
   }
 
-  #list {
+  header, .toolbar, .buttons, .card-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  header, .card-top { justify-content: space-between; }
+
+  h2 { margin-top: 32px; }
+  h3 { margin: 0; }
+
+  #cash { color: #5fd07a; font-size: 24px; font-weight: bold; }
+  #message { color: #bbb; min-height: 24px; }
+
+  .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 16px;
+    margin-top: 16px;
   }
 
-  .card {
-    background: #222;
-    padding: 16px;
-    border-radius: 10px;
+  .card { background: #222; padding: 16px; border-radius: 10px; }
+  .card.out { background: #2b2619; }
+
+  .plate {
+    background: #eee;
+    color: #111;
+    font-family: monospace;
+    font-weight: bold;
+    padding: 3px 8px;
+    border-radius: 4px;
   }
 
-  button {
-    background: #45a85a;
-    color: black;
+  .info { color: #bbb; }
+
+  .fuel-bar { background: #3a3a3a; height: 8px; border-radius: 4px; margin-bottom: 16px; }
+  .fuel-fill { background: #45a85a; height: 100%; border-radius: 4px; }
+  .fuel-fill.low { background: #e0603f; }
+
+  button, input, select {
+    font: inherit;
     border: none;
     padding: 8px 14px;
     border-radius: 6px;
-    cursor: pointer;
-    margin-right: 12px;
   }
 
-  button:hover {
-    background: #2f7d43;
-  }
+  input, select { background: #222; color: white; border: 1px solid #666; }
+  input { flex: 1; min-width: 180px; }
+
+  button { background: #45a85a; color: black; cursor: pointer; }
+  button:hover { background: #62c477; }
+  button.quiet { background: #3a3a3a; color: white; }
+  button.quiet:hover { background: #4a4a4a; }
+  button:disabled { background: #2c2c2c; color: #888; cursor: not-allowed; }
+
+  :focus-visible { outline: 2px solid white; outline-offset: 2px; }
 </style>
+</head>
+<body>
 
-<h2>My garage</h2>
-<div id="list"></div>
+<header>
+  <h1>My garage</h1>
+  <span id="cash"></span>
+</header>
+
+<p id="message" role="status">Take a car out, then return it to earn cash.</p>
+
+<div class="toolbar">
+  <input id="search" type="search" placeholder="Search name or plate" aria-label="Search name or plate">
+  <select id="filter" aria-label="Show which cars">
+    <option value="all">All cars</option>
+    <option value="in">In garage</option>
+    <option value="out">Out on the road</option>
+  </select>
+  <button id="reset" class="quiet">Start over</button>
+</div>
+
+<div id="list" class="grid"></div>
+
+<h2>Dealership</h2>
+<div id="shop" class="grid"></div>
 
 <script>
-  const list = document.getElementById("list");
+  // ---------- 1. SETTINGS: change these numbers to balance the game ----------
+  const FUEL_PER_TRIP = 20;
+  const PAY_PER_TRIP = 500;
+  const DIRTY_PENALTY = 100;
+  const WASH_PRICE = 50;
+  const PRICE_PER_FUEL = 5;
+  const SAVE_NAME = "garage-app";
 
-  const cars = [
-    { name: "Sultan", fuel: 100, plate: "OSL 123" },
-    { name: "Buffalo", fuel: 60, plate: "POG 420" },
-    { name: "Elegy", fuel: 20, plate: "UWU 690" },
-    { name: "Zentorno", fuel: 0, plate: "SWG 111" },
+  const shopCars = [
+    { name: "Blista", price: 800 },
+    { name: "Buffalo", price: 3500 },
+    { name: "Elegy", price: 6000 },
+    { name: "Banshee", price: 9000 },
+    { name: "Zentorno", price: 15000 },
   ];
 
-  for (const car of cars) {
-    // The box for this car
-    const card = document.createElement("div");
-    card.className = "card";
-    list.appendChild(card);
-
-    // The name and plate, written once and reused below
-    const title = "My " + car.name + " (" + car.plate + ")";
-
-    // The text
-    const p = document.createElement("p");
-    p.textContent = title + " is ready - Fuel: " + car.fuel;
-    card.appendChild(p);
-
-    // The take out / return button
-    const button = document.createElement("button");
-    button.textContent = "Take out";
-    card.appendChild(button);
-
-    // The refuel button
-    const refuelButton = document.createElement("button");
-    refuelButton.textContent = "Refuel";
-    card.appendChild(refuelButton);
-
-    // Remember where this car is
-    let isOut = false;
-
-    // Clicking take out / return
-    button.addEventListener("click", function () {
-      if (isOut === false && car.fuel <= 0) {
-        // No fuel, so the car stays
-        p.textContent = title + " has no fuel!";
-      } else if (isOut === false) {
-        // Taking the car out
-        car.fuel = car.fuel - 20;
-        p.textContent = title + " is out on the road - Fuel: " + car.fuel;
-        button.textContent = "Return";
-        isOut = true;
-      } else {
-        // Bringing the car back
-        p.textContent = title + " is ready - Fuel: " + car.fuel;
-        button.textContent = "Take out";
-        isOut = false;
-      }
-    });
-
-    // Clicking refuel
-    refuelButton.addEventListener("click", function () {
-      car.fuel = 100;
-      p.textContent = title + " is refuelled - Fuel: " + car.fuel;
-    });
+  // ---------- 2. DATA: everything the app has to remember ----------
+  function newGame() {
+    return {
+      cash: 1000,
+      cars: [
+        { name: "Sultan", fuel: 100, plate: "OSL 123", price: 2000, isOut: false, isDirty: false },
+        { name: "Buffalo", fuel: 60, plate: "POG 420", price: 3500, isOut: false, isDirty: false },
+        { name: "Elegy", fuel: 20, plate: "UWU 690", price: 6000, isOut: false, isDirty: false },
+        { name: "Zentorno", fuel: 0, plate: "SWG 111", price: 15000, isOut: false, isDirty: false },
+      ],
+    };
   }
+
+  // localStorage only stores text, so JSON turns our data into text and back
+  function load() {
+    try {
+      return JSON.parse(localStorage.getItem(SAVE_NAME)) || newGame();
+    } catch (error) {
+      return newGame();
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(SAVE_NAME, JSON.stringify(game));
+    } catch (error) {
+      console.warn("Could not save the game", error);
+    }
+  }
+
+  let game = load();
+
+  // ---------- 3. FIND THINGS ON THE PAGE ----------
+  const cashText = document.getElementById("cash");
+  const message = document.getElementById("message");
+  const list = document.getElementById("list");
+  const shop = document.getElementById("shop");
+  const search = document.getElementById("search");
+  const filter = document.getElementById("filter");
+  const resetButton = document.getElementById("reset");
+
+  // ---------- 4. SMALL HELPERS ----------
+  function money(amount) {
+    return "$" + amount.toLocaleString("en-US");
+  }
+
+  function sellPrice(car) {
+    return car.price / 2;
+  }
+
+  function randomPlate() {
+    const letters = "ABCDEFGHJKLMNPRSTUVWXYZ";
+    let plate = "";
+    for (let i = 0; i < 3; i++) {
+      plate += letters[Math.floor(Math.random() * letters.length)];
+    }
+    plate += " " + Math.floor(100 + Math.random() * 900);
+
+    // If another car already has this plate, try again
+    const isTaken = game.cars.some((car) => car.plate === plate);
+    return isTaken ? randomPlate() : plate;
+  }
+
+  // Makes any element, so we don't repeat the same three lines everywhere
+  function make(tag, className, text) {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    return element;
+  }
+
+  function makeButton(text, className, onClick) {
+    const button = make("button", className, text);
+    button.addEventListener("click", onClick);
+    return button;
+  }
+
+  // ---------- 5. ACTIONS: what the player can do ----------
+  function takeOut(car) {
+    if (car.fuel < FUEL_PER_TRIP) {
+      update(car.name + " doesn't have enough fuel!");
+      return;
+    }
+    car.fuel -= FUEL_PER_TRIP;
+    car.isOut = true;
+    update(car.name + " is out on the road.");
+  }
+
+  function returnCar(car) {
+    // A car that was already dirty before the trip earns less
+    const pay = car.isDirty ? PAY_PER_TRIP - DIRTY_PENALTY : PAY_PER_TRIP;
+    car.isOut = false;
+    car.isDirty = true;
+    game.cash += pay;
+    update(car.name + " is back and needs a wash. You earned " + money(pay) + ".");
+  }
+
+  function wash(car) {
+    if (game.cash < WASH_PRICE) {
+      update("You can't afford a wash.");
+      return;
+    }
+    game.cash -= WASH_PRICE;
+    car.isDirty = false;
+    update(car.name + " is clean again.");
+  }
+
+  function refuel(car) {
+    // Fill the tank, or as much of it as the player can afford
+    const missing = 100 - car.fuel;
+    const canAfford = Math.floor(game.cash / PRICE_PER_FUEL);
+    const amount = Math.min(missing, canAfford);
+
+    if (amount === 0) {
+      update("You can't afford any fuel.");
+      return;
+    }
+    car.fuel += amount;
+    game.cash -= amount * PRICE_PER_FUEL;
+    update(car.name + " got " + amount + " fuel for " + money(amount * PRICE_PER_FUEL) + ".");
+  }
+
+  function sell(car) {
+    if (!confirm("Sell " + car.name + " for " + money(sellPrice(car)) + "?")) {
+      return;
+    }
+    game.cash += sellPrice(car);
+    game.cars = game.cars.filter((other) => other !== car);
+    update("You sold " + car.name + ".");
+  }
+
+  function buy(model) {
+    if (game.cash < model.price) {
+      return;
+    }
+    game.cash -= model.price;
+    game.cars.push({
+      name: model.name,
+      price: model.price,
+      plate: randomPlate(),
+      fuel: 100,
+      isOut: false,
+      isDirty: false,
+    });
+    update("You bought a " + model.name + "!");
+  }
+
+  // ---------- 6. DRAWING: turn the data into things on the page ----------
+  function makeCarCard(car) {
+    const card = make("div", car.isOut ? "card out" : "card", "");
+
+    const top = make("div", "card-top", "");
+    top.append(make("h3", "", car.name), make("span", "plate", car.plate));
+
+    const place = car.isOut ? "Out on the road" : "In garage";
+    const info = make("p", "info", place + " - Fuel: " + car.fuel + (car.isDirty ? " - Dirty" : ""));
+
+    const bar = make("div", "fuel-bar", "");
+    const fill = make("div", car.fuel <= 20 ? "fuel-fill low" : "fuel-fill", "");
+    fill.style.width = car.fuel + "%";
+    bar.append(fill);
+
+    const buttons = make("div", "buttons", "");
+    if (car.isOut) {
+      buttons.append(makeButton("Return", "", () => returnCar(car)));
+    } else {
+      const refuelButton = makeButton("Refuel", "quiet", () => refuel(car));
+      refuelButton.disabled = car.fuel === 100;
+
+      const washButton = makeButton("Wash", "quiet", () => wash(car));
+      washButton.disabled = !car.isDirty;
+
+      buttons.append(
+        makeButton("Take out", "", () => takeOut(car)),
+        refuelButton,
+        washButton,
+        makeButton("Sell", "quiet", () => sell(car))
+      );
+    }
+
+    card.append(top, info, bar, buttons);
+    return card;
+  }
+
+  function makeShopCard(model) {
+    const card = make("div", "card", "");
+    const button = makeButton("Buy", "", () => buy(model));
+    button.disabled = game.cash < model.price;
+    card.append(make("h3", "", model.name), make("p", "info", money(model.price)), button);
+    return card;
+  }
+
+  function matchesSearch(car) {
+    const text = (car.name + " " + car.plate).toLowerCase();
+    const matchesText = text.includes(search.value.trim().toLowerCase());
+    const matchesFilter =
+      filter.value === "all" ||
+      (filter.value === "out" && car.isOut) ||
+      (filter.value === "in" && !car.isOut);
+    return matchesText && matchesFilter;
+  }
+
+  // Clears the page and draws everything again from the data
+  function draw() {
+    cashText.textContent = money(game.cash);
+
+    const visibleCars = game.cars.filter(matchesSearch);
+    list.replaceChildren(...visibleCars.map(makeCarCard));
+    if (visibleCars.length === 0) {
+      list.append(make("p", "info", "No cars to show."));
+    }
+
+    shop.replaceChildren(...shopCars.map(makeShopCard));
+  }
+
+  // Every action ends here: show a message, save, draw
+  function update(text) {
+    message.textContent = text;
+    save();
+    draw();
+  }
+
+  // ---------- 7. START ----------
+  search.addEventListener("input", draw);
+  filter.addEventListener("change", draw);
+
+  resetButton.addEventListener("click", function () {
+    if (confirm("Delete your progress and start over?")) {
+      game = newGame();
+      update("New game started.");
+    }
+  });
+
+  draw();
 </script>
+</body>
+</html>
